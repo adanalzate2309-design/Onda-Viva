@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+  
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Onda Viva — Control de Relevos</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { background: linear-gradient(135deg, #1aa1c3, #83efcf); min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; padding: 30px 20px; }
+    .layout { width: 100%; max-width: 1100px; display: grid; grid-template-columns: 2fr 1fr; gap: 20px; align-items: start; }
+    .caja { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 0 20px rgba(0,0,0,0.3); }
+    header { text-align: center; margin-bottom: 25px; }
+    header h1 { color: #1e3a8a; }
+    header p { color: #555; margin-top: 5px; }
+    .fila { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    .campo { margin-bottom: 15px; }
+    label { display: block; margin-bottom: 5px; font-weight: bold; color: #1e293b; }
+    input, textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; }
+    button { width: 100%; padding: 12px; background: #2563eb; border: none; color: white; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    h2 { color: #1e3a8a; margin-bottom: 12px; font-size: 20px; }
+    .lista-relevos { margin-top: 25px; }
+    .tarjeta-relevo { background: #e0f2fe; border-left: 5px solid #2563eb; padding: 15px; border-radius: 10px; margin-bottom: 12px; line-height: 1.5; }
+    .btn-limpiar { margin-top: 10px; background: #dc2626; }
+    .btn-limpiar:hover { background: #b91c1c; }
+    .subtitulo { font-size: 13px; color: #64748b; margin-bottom: 15px; }
+    .disp { background: #f0fdf4; border: 1px solid #bbf7d0; border-left: 5px solid #16a34a; padding: 12px; border-radius: 10px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+    .disp:hover { background: #dcfce7; }
+    .disp-top { font-weight: bold; color: #14532d; display: flex; justify-content: space-between; align-items: center; }
+    .badge { background: #16a34a; color: white; font-size: 11px; padding: 3px 9px; border-radius: 12px; }
+    .hora { font-size: 13px; color: #374151; margin-top: 4px; }
+    /* ESTILO CUANDO YA NO ESTÁ DISPONIBLE */
+    .disp.ocupado { background: #fef2f2; border-color: #fecaca; border-left-color: #dc2626; opacity: 0.85; }
+    .disp.ocupado:hover { background: #fee2e2; }
+    .disp.ocupado .disp-top { color: #7f1d1d; }
+    .disp.ocupado .badge { background: #dc2626; }
+    .form-disp { margin-top: 15px; padding-top: 15px; border-top: 1px solid #e2e8f0; }
+    .form-disp input { margin-bottom: 8px; padding: 8px; font-size: 14px; }
+    .btn-verde { background: #16a34a; padding: 10px; font-size: 14px; }
+    .btn-verde:hover { background: #15803d; }
+    @media (max-width: 850px) { .layout { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) { .fila { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <div class="caja">
+      <header>
+        <h1>Onda Viva</h1>
+        <p>Tu Voz Escucha</p>
+      </header>
+      <form id="formulario">
+        <div class="fila">
+          <div class="campo"><label>Presentador que faltó:</label><input type="text" id="locutor" placeholder="Ej. Sofía Gómez" required></div>
+          <div class="campo"><label>Presentador de reemplazo:</label><input type="text" id="reemplazo" placeholder="Ej. Andrés Ruiz" required></div>
+        </div>
+        <div class="fila">
+          <div class="campo"><label>Programa:</label><input type="text" id="programa" placeholder="Ej. Mañanas con Onda" required></div>
+          <div class="campo"><label>Fecha:</label><input type="date" id="fecha" required></div>
+        </div>
+        <div class="fila">
+          <div class="campo"><label>Hora de inicio:</label><input type="time" id="inicio" required></div>
+          <div class="campo"><label>Hora de fin:</label><input type="time" id="fin" required></div>
+        </div>
+        <div class="campo"><label>Motivo de la ausencia:</label><input type="text" id="motivo" placeholder="Ej. Cita médica" required></div>
+        <div class="campo"><label>Tema programado / Observaciones:</label><textarea id="tema" rows="2" placeholder="Ej. Entrevista musical" required></textarea></div>
+        <button type="submit">Registrar Relevo</button>
+      </form>
+      <section class="lista-relevos">
+        <h2>Relevos Registrados</h2>
+        <div id="lista"></div>
+        <button type="button" class="btn-limpiar" id="btnLimpiar" style="display:none;">Borrar Historial</button>
+      </section>
+    </div>
+    <aside class="caja">
+      <h2>Disponibles Hoy</h2>
+      <p class="subtitulo">Clic en el nombre para asignar • Clic en "Libre/Ocupado" para cambiar estado.</p>
+      <div id="listaDisp">
+        <div class="disp" data-nombre="Andrés Ruiz" onclick="ponerNombre(this)">
+          <div class="disp-top"><span>Andrés Ruiz</span> <span class="badge" onclick="cambiarEstado(event, this)">Libre</span></div>
+          <div class="hora">Horario: 08:00 AM - 02:00 PM</div>
+        </div>
+        <div class="disp" data-nombre="Camila Torres" onclick="ponerNombre(this)">
+          <div class="disp-top"><span>Camila Torres</span> <span class="badge" onclick="cambiarEstado(event, this)">Libre</span></div>
+          <div class="hora">Horario: Todo el día</div>
+        </div>
+        <div class="disp" data-nombre="Mateo Vargas" onclick="ponerNombre(this)">
+          <div class="disp-top"><span>Mateo Vargas</span> <span class="badge" onclick="cambiarEstado(event, this)">Libre</span></div>
+          <div class="hora">Horario: 01:00 PM - 07:00 PM</div>
+        </div>
+        <div class="disp" data-nombre="Valeria Ríos" onclick="ponerNombre(this)">
+          <div class="disp-top"><span>Valeria Ríos</span> <span class="badge" onclick="cambiarEstado(event, this)">Libre</span></div>
+          <div class="hora">Horario: 06:00 AM - 12:00 PM</div>
+        </div>
+      </div>
+      <div class="form-disp">
+        <input type="text" id="nomDisp" placeholder="Nombre del locutor">
+        <input type="text" id="horDisp" placeholder="Ej. 02:00 PM - 06:00 PM">
+        <button type="button" class="btn-verde" onclick="crearDisp()">+ Agregar Disponible</button>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+            var musicaBucle = new Audio("desifreemusic-natural-sleep-background-with-jungle-ambience-370139 (1).mp3");
+    musicaBucle.loop = true;
+
+    // 1. Portada de bienvenida tipo página completa
+    var pantallaEntrada = document.createElement("div");
+    pantallaEntrada.style.cssText = "position:fixed; top:0; left:0; width:100%; height:100%; background:linear-gradient(135deg, #1a2a3a 0%, #0f172a 100%); color:#fff; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:20px; box-sizing:border-box; z-index:10000; font-family:sans-serif; transition:opacity 0.4s ease;";
+    pantallaEntrada.innerHTML = 
+      '<div style="max-width:480px;">' +
+        '<div style="font-size:50px; margin-bottom:10px;">🎙️</div>' +
+        '<h1 style="margin:0 0 10px 0; font-size:36px; letter-spacing:1px;">Onda Viva</h1>' +
+        '<p style="margin:0 0 30px 0; font-size:16px; color:#cbd5e1; line-height:1.5;">Sistema de gestión de relevos, horarios y locutores disponibles.</p>' +
+        '<button id="btnEntrarPortada" style="padding:16px 36px; font-size:18px; border-radius:30px; border:none; background:#28a745; color:#fff; cursor:pointer; font-weight:bold; box-shadow:0 6px 20px rgba(40,167,69,0.4); transition:transform 0.2s;">Entrar a la plataforma</button>' +
+      '</div>';
+    document.body.appendChild(pantallaEntrada);
+
+    // 2. Botón discreto en la esquina inferior derecha para pausar/reanudar después
+    var btnMusica = document.createElement("button");
+    btnMusica.textContent = "🔊 Música activa";
+    btnMusica.style.cssText = "position:fixed; bottom:15px; right:15px; z-index:9999; padding:8px 14px; border-radius:20px; border:none; background:#222; color:#fff; cursor:pointer; font-size:13px; box-shadow:0 2px 6px rgba(0,0,0,0.3);";
+    document.body.appendChild(btnMusica);
+
+    function actualizarBoton() {
+      btnMusica.textContent = musicaBucle.paused ? "🔇 Música pausada" : "🔊 Música activa";
+    }
+
+    // Al hacer clic únicamente en el botón verde, entra a la página principal y suena la música
+    document.getElementById("btnEntrarPortada").onclick = function() {
+      musicaBucle.play().then(actualizarBoton).catch(function() {});
+      pantallaEntrada.style.opacity = "0";
+      setTimeout(function() {
+        pantallaEntrada.remove();
+      }, 400);
+    };
+
+    // Control del botón de la esquina
+    btnMusica.onclick = function(e) {
+      e.stopPropagation();
+      if (musicaBucle.paused) {
+        musicaBucle.play().then(actualizarBoton);
+      } else {
+        musicaBucle.pause();
+        actualizarBoton();
+      }
+    };
+
+    function sonarOcupado() {
+      var AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      var ctx = new AudioCtx();
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(340, ctx.currentTime);
+      osc.frequency.linearRampToValueAtTime(210, ctx.currentTime + 0.18);
+
+      gain.gain.setValueAtTime(0.25, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start();
+      osc.stop(ctx.currentTime + 0.2);
+    }
+
+    function ponerNombre(tarjeta) {
+      if (tarjeta.classList.contains("ocupado")) {
+        sonarOcupado();
+        alert("Esta persona ya está ocupada.");
+        return;
+      }
+      document.getElementById("reemplazo").value = tarjeta.getAttribute("data-nombre");
+    }
+
+    function cambiarEstado(e, badge) {
+      e.stopPropagation();
+      var tarjeta = badge.closest(".disp");
+      tarjeta.classList.toggle("ocupado");
+      var estaOcupado = tarjeta.classList.contains("ocupado");
+      badge.textContent = estaOcupado ? "Ocupado" : "Libre";
+      if (estaOcupado) {
+        sonarOcupado();
+      }
+    }
+
+    function crearDisp() {
+      var n = document.getElementById("nomDisp").value.trim();
+      var h = document.getElementById("horDisp").value.trim();
+      if (!n || !h) { alert("Escribe nombre y horario"); return; }
+      var d = document.createElement("div");
+      d.className = "disp";
+      d.setAttribute("data-nombre", n);
+      d.onclick = function() { ponerNombre(this); };
+      d.innerHTML = '<div class="disp-top"><span>' + n + '</span> <span class="badge" onclick="cambiarEstado(event, this)">Libre</span></div><div class="hora">Horario: ' + h + '</div>';
+      document.getElementById("listaDisp").appendChild(d);
+      document.getElementById("nomDisp").value = "";
+      document.getElementById("horDisp").value = "";
+    }
+
+    document.getElementById("formulario").onsubmit = function(e) {
+      e.preventDefault();
+      var rep = document.getElementById("reemplazo").value.trim();
+      var t = document.createElement("div");
+      t.className = "tarjeta-relevo";
+      t.innerHTML = "<p><strong>Programa:</strong> " + document.getElementById("programa").value + " (" + document.getElementById("fecha").value + ")</p>" +
+                  "<p><strong>Horario:</strong> " + document.getElementById("inicio").value + " - " + document.getElementById("fin").value + "</p>" +
+                  "<p><strong>Ausente:</strong> " + document.getElementById("locutor").value + " | <strong>Reemplazo:</strong> " + rep + "</p>" +
+                  "<p><strong>Motivo:</strong> " + document.getElementById("motivo").value + "</p>" +
+                  "<p><strong>Tema / Notas:</strong> " + document.getElementById("tema").value + "</p>";
+      document.getElementById("lista").prepend(t);
+      document.getElementById("btnLimpiar").style.display = "block";
+
+      // Marca automáticamente como Ocupado si estaba en la lista de disponibles
+      document.querySelectorAll(".disp").forEach(function(card) {
+        if (card.getAttribute("data-nombre").toLowerCase() === rep.toLowerCase()) {
+          card.classList.add("ocupado");
+          card.querySelector(".badge").textContent = "Ocupado";
+        }
+      });
+      this.reset();
+    };
+
+    document.getElementById("btnLimpiar").onclick = function() {
+      document.getElementById("lista").innerHTML = "";
+      this.style.display = "none";
+    };
+  </script>
